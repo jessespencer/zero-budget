@@ -6,7 +6,7 @@
 
 Zero is envelope budgeting you run yourself. Your whole budget lives in one SQLite file: no account, no subscription, no bank connection, no telemetry. Copy that file and you've backed up everything.
 
-### [▶ View the demo](https://zero.jessespencer.dev/#product)
+### [Take the tour](https://zero.jessespencer.dev/#product)
 
 ## What's inside
 

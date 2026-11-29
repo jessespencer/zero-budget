@@ -850,43 +850,6 @@ kbd {
   .cta { width: calc(100% - 32px); margin: 96px auto 0; padding: 72px 20px; }
 }
 
-/* ── Product demo (first tab of the product window) ── */
-.demo { background: var(--surface); }
-.demo-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; background: #000; }
-.demo.has-video .demo-video { display: block; }
-.demo.has-video .demo-placeholder { display: none; }
-.demo-placeholder { position: absolute; inset: 0; }
-.demo-placeholder img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top left;
-  filter: blur(3px) saturate(80%);
-  transform: scale(1.03);
-  opacity: 0.55;
-}
-.demo-overlay {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  text-align: center;
-  background: radial-gradient(ellipse 50% 60% at 50% 50%, var(--veil), transparent 80%);
-}
-.play {
-  display: grid;
-  place-items: center;
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 0 10px rgba(182, 242, 58, 0.14), 0 20px 50px -10px var(--lime-glow);
-}
-.play svg { width: 30px; height: 30px; fill: #0b1608; margin-left: 4px; }
-.demo-title { margin: 22px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
-.demo-sub { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
-
 /* ── AI import ─────────────────────────────────────── */
 .ai { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 48px; align-items: center; }
 /* One lime halo behind the agent window. */
@@ -969,9 +932,6 @@ kbd {
   .ai { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
-  .play { width: 64px; height: 64px; }
-  .demo-title { font-size: 20px; }
-  .demo-sub { display: none; }
   .agent-body { padding: 16px; }
   .msg { max-width: 100%; }
 }

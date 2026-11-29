@@ -48,7 +48,7 @@
         <span class="brand-name">Zero</span>
       </a>
       <ul class="nav-links">
-        <li><a href="#product">Demo</a></li>
+        <li><a href="#product">Tour</a></li>
         <li><a href="#features">Features</a></li>
         <li><a href="#ai-import">AI import</a></li>
         <li><a href="#transfer-plan">Transfer plan</a></li>
@@ -63,7 +63,7 @@
       </div>
     </nav>
     <div class="mobile-menu" id="mobile-menu" data-menu hidden>
-      <a href="#product">Demo</a>
+      <a href="#product">Tour</a>
       <a href="#features">Features</a>
       <a href="#ai-import">AI import</a>
       <a href="#transfer-plan">Transfer plan</a>
@@ -104,27 +104,11 @@
       <div class="window" data-window>
         <div class="window-bar" aria-hidden="true">
           <span></span><span></span><span></span>
-          <div class="window-url"><span class="brand-mark">Z</span>Zero<span class="sep">/</span><b data-url>Tour</b></div>
+          <div class="window-url"><span class="brand-mark">Z</span>Zero<span class="sep">/</span><b data-url>Budget</b></div>
         </div>
         <div class="window-body">
-          <div data-shot="demo" class="is-active demo" data-demo>
-            <!-- Drop the recording at site/assets/demo.mp4; the player replaces
-                 the placeholder automatically once it loads. -->
-            <video class="demo-video" controls playsinline preload="metadata" data-demo-video>
-              <source src="assets/demo.mp4" type="video/mp4" />
-            </video>
-            <div class="demo-placeholder">
-              <img class="only-dark" src="assets/budget.webp" alt="" />
-              <img class="only-light" src="assets/budget-light.webp" alt="" />
-              <div class="demo-overlay">
-                <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
-                <p class="demo-title">Watch the tour</p>
-                <p class="demo-sub">A walkthrough of a month in Zero — coming soon.</p>
-              </div>
-            </div>
-          </div>
-          <img data-shot="budget" class="only-dark" src="assets/budget.webp" alt="Zero's budget for October with every category funded and Ready to assign at $0" width="2880" height="1800" />
-          <img data-shot="budget" class="only-light" src="assets/budget-light.webp" alt="Zero's budget for October with every category funded and Ready to assign at $0" width="2880" height="1800" />
+          <img data-shot="budget" class="is-active only-dark" src="assets/budget.webp" alt="Zero's budget for October with every category funded and Ready to assign at $0" width="2880" height="1800" />
+          <img data-shot="budget" class="is-active only-light" src="assets/budget-light.webp" alt="Zero's budget for October with every category funded and Ready to assign at $0" width="2880" height="1800" />
           <img class="only-dark" data-shot="transfer-plan" src="assets/transfer-plan.webp" alt="Zero's transfer plan listing the moves to make between accounts" width="2880" height="1800" loading="lazy" />
           <img class="only-light" data-shot="transfer-plan" src="assets/transfer-plan-light.webp" alt="Zero's transfer plan listing the moves to make between accounts" width="2880" height="1800" loading="lazy" />
           <img class="only-dark" data-shot="transactions" src="assets/transactions.webp" alt="Zero's transactions ledger across all accounts" width="2880" height="1800" loading="lazy" />
@@ -135,11 +119,7 @@
       </div>
 
       <div class="tabs reveal" role="tablist" aria-label="Product tour">
-        <button role="tab" aria-selected="true" data-tab="demo">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>
-          Demo
-        </button>
-        <button role="tab" aria-selected="false" data-tab="budget">
+        <button role="tab" aria-selected="true" data-tab="budget">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
           Budget
         </button>
@@ -157,7 +137,7 @@
         </button>
       </div>
       <p class="tab-caption reveal" data-caption>
-        <b>A month in Zero.</b> Know where every dollar goes, and what to move.
+        <b>Every dollar assigned.</b> Ready to assign lands on $0.
       </p>
     </section>
 
@@ -411,7 +391,7 @@
       <div class="footer-cols">
         <div>
           <h4>Product</h4>
-          <a href="#product">Demo</a>
+          <a href="#product">Tour</a>
           <a href="#features">Features</a>
           <a href="#ai-import">AI import</a>
           <a href="#transfer-plan">Transfer plan</a>
