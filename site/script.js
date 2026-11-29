@@ -74,8 +74,6 @@ document.addEventListener("click", (e) => {
 
 // Product tour: tabs swap the screenshot in the window and the caption below.
 const CAPTIONS = {
-  demo:
-    "<b>A month in Zero.</b> Know where every dollar goes, and what to move.",
   budget:
     "<b>Every dollar assigned.</b> Ready to assign lands on $0.",
   "transfer-plan":
@@ -86,8 +84,6 @@ const CAPTIONS = {
     "<b>The long view.</b> Net worth and where the money went.",
 };
 
-const demo = document.querySelector("[data-demo]");
-const demoVideo = document.querySelector("[data-demo-video]");
 const tabs = document.querySelectorAll("[data-tab]");
 const shots = document.querySelectorAll("[data-shot]");
 const caption = document.querySelector("[data-caption]");
@@ -97,8 +93,7 @@ function select(name) {
   tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
   shots.forEach((s) => s.classList.toggle("is-active", s.dataset.shot === name));
   if (caption) caption.innerHTML = CAPTIONS[name];
-  if (url) url.textContent = name === "demo" ? "Tour" : document.querySelector(`[data-tab="${name}"]`)?.textContent.trim() ?? "";
-  if (name !== "demo") demoVideo?.pause();
+  if (url) url.textContent = document.querySelector(`[data-tab="${name}"]`)?.textContent.trim() ?? "";
 }
 tabs.forEach((t) => t.addEventListener("click", () => select(t.dataset.tab)));
 
@@ -133,7 +128,3 @@ const io = new IntersectionObserver(
   { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
 );
 document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
-
-// Product demo (the first tour tab): show the player once a recording exists
-// at assets/demo.mp4; until then the placeholder stays.
-demoVideo?.addEventListener("loadedmetadata", () => demo?.classList.add("has-video"));
