@@ -30,6 +30,11 @@ export type BudgetInput = {
   // Omit to disable the cutoff (default for tests; production passes the
   // app_settings value via lib/app-settings.ts).
   budgetStartMonth?: string;
+  // First month that opens with overspent categories reset to $0 ("YYYY-MM-01",
+  // from app_settings). Months before it keep the old rule: the negative stays
+  // in the category while Ready to assign absorbs it at rollover. Omit/null to
+  // keep the old rule throughout.
+  overspendResetMonth?: string | null;
   // User-entered income forecast for this month, or null/undefined when unset.
   // Passed straight through to BudgetMonth.expectedIncome — the engine does no
   // math with it (it's a display/planning value, not part of RTA).
@@ -41,7 +46,9 @@ export type BudgetInput = {
  *
  * - Available = cumulative assigned + cumulative activity (rolls over month to month)
  * - Ready to Assign = total income - total assigned - overspent deduction
- * - Overspent categories from prior month deduct from Ready to Assign
+ * - Overspent categories from prior month deduct from Ready to Assign, and
+ *   (from `overspendResetMonth` on) restart the month at $0. The deduction is
+ *   then permanent, so Ready to Assign + available always equals the money.
  */
 export function computeBudgetMonth(input: BudgetInput): BudgetMonth {
   const {
@@ -53,6 +60,7 @@ export function computeBudgetMonth(input: BudgetInput): BudgetMonth {
     splits,
     targets,
     budgetStartMonth,
+    overspendResetMonth,
     expectedIncome,
   } = input;
 
@@ -159,75 +167,84 @@ export function computeBudgetMonth(input: BudgetInput): BudgetMonth {
     }
   }
 
-  // ── Overspent from prior month ─────────────────────────
+  // ── Overspent at rollover ──────────────────────────────
+  //
+  // Net flow (assigned + activity) per category per month, so each rollover
+  // can be walked in order.
+  const monthlyFlow = new Map<string, Map<string, number>>();
+  const addFlow = (catId: string, monthKey: string, amount: number) => {
+    if (monthKey > monthStr) return;
+    const byMonth = monthlyFlow.get(catId) ?? new Map<string, number>();
+    byMonth.set(monthKey, (byMonth.get(monthKey) ?? 0) + amount);
+    monthlyFlow.set(catId, byMonth);
+  };
+  const toMonthKey = (date: string) => `${date.slice(0, 7)}-01`;
+  for (const mb of monthlyBudgets) {
+    if (mb.month < cutoff) continue;
+    addFlow(mb.category_id, mb.month, Number(mb.assigned));
+  }
+  for (const txn of transactions) {
+    if (txn.is_split_parent || !txn.category_id || txn.date < cutoff) continue;
+    addFlow(txn.category_id, toMonthKey(txn.date), Number(txn.amount));
+  }
+  for (const split of splits) {
+    const parent = txnById.get(split.parent_transaction_id);
+    if (!parent || !split.category_id || parent.date < cutoff) continue;
+    addFlow(split.category_id, toMonthKey(parent.date), Number(split.amount));
+  }
 
-  // To calculate overspent from prior month, we need available at end of prior month
-  // Available at end of prior month = cumulative assigned through prior month + cumulative activity through prior month
+  const systemGroupIdSet = new Set(
+    categoryGroups.filter((g) => g.is_system).map((g) => g.id)
+  );
+  const resets = overspendResetMonth != null && monthStr >= overspendResetMonth;
+
   let overspentLastMonth = 0;
+  let overspentEarlier = 0;
+  // Total reset per category: what Ready to Assign has absorbed on its behalf,
+  // added back to its cumulative available.
+  const resetByCat = new Map<string, number>();
 
-  if (prevMonthStr >= "2000-01-01") {
-    const prevMonthEnd = new Date(monthDate);
-    prevMonthEnd.setDate(0); // last day of previous month
-    const prevMonthEndStr = formatDateStr(prevMonthEnd);
-
-    // Pre-aggregate assigned through previous month per category
-    const prevCumAssignedMap = new Map<string, number>();
-    for (const mb of monthlyBudgets) {
-      if (mb.month < cutoff) continue;
-      if (mb.month <= prevMonthStr) {
-        prevCumAssignedMap.set(
-          mb.category_id,
-          (prevCumAssignedMap.get(mb.category_id) ?? 0) + Number(mb.assigned)
-        );
-      }
-    }
-
-    // Pre-aggregate activity through previous month per category
-    const prevCumActivityMap = new Map<string, number>();
-    for (const txn of transactions) {
-      if (txn.is_split_parent) continue;
-      if (txn.date < cutoff) continue;
-      if (txn.category_id && txn.date <= prevMonthEndStr) {
-        prevCumActivityMap.set(
-          txn.category_id,
-          (prevCumActivityMap.get(txn.category_id) ?? 0) + Number(txn.amount)
-        );
-      }
-    }
-    for (const split of splits) {
-      const parent = txnById.get(split.parent_transaction_id);
-      if (!split.category_id) continue;
-      if (!parent || parent.date < cutoff) continue;
-      if (parent.date <= prevMonthEndStr) {
-        prevCumActivityMap.set(
-          split.category_id,
-          (prevCumActivityMap.get(split.category_id) ?? 0) + Number(split.amount)
-        );
-      }
-    }
-
-    const systemCategoryIds = new Set(
-      categories
-        .filter((c) =>
-          categoryGroups.some((g) => g.id === c.category_group_id && g.is_system)
-        )
-        .map((c) => c.id)
+  for (const cat of categories) {
+    if (incomeGroupIds.has(cat.category_group_id)) continue;
+    if (systemGroupIdSet.has(cat.category_group_id)) continue;
+    const flows = [...(monthlyFlow.get(cat.id) ?? [])].sort(([a], [b]) =>
+      a < b ? -1 : 1
     );
 
-    for (const cat of categories) {
-      if (incomeCategoryIds.has(cat.id)) continue;
-      if (systemCategoryIds.has(cat.id)) continue;
+    // Without a reset, only the rollover into the current month counts, against
+    // the full running balance. With one, every rollover from the reset month
+    // on does — and the balance restarts at zero each time, so a month with no
+    // flow can't be overspent again and needs no visit of its own.
+    let balance = 0;
+    let next = 0;
+    const firstRollover = resets ? overspendResetMonth : monthStr;
+    while (next < flows.length && flows[next][0] < firstRollover) {
+      balance += flows[next][1];
+      next += 1;
+    }
+
+    const rollover = (into: string) => {
       // Round before the sign test (see availableCents): a category funded to
       // exactly break-even lands at ~-1e-13, and summing those residuals across
       // every category deducted ghost sub-cents from Ready to Assign. The
       // rounded value is also what gets accumulated, so the deduction matches
       // the overspend the grid displays.
-      const prevAvailable = availableCents(
-        (prevCumAssignedMap.get(cat.id) ?? 0) + (prevCumActivityMap.get(cat.id) ?? 0)
-      );
-      if (prevAvailable < 0) {
-        overspentLastMonth += Math.abs(prevAvailable);
+      const overspent = Math.max(0, -availableCents(balance));
+      if (overspent === 0) return;
+      if (into === monthStr) overspentLastMonth += overspent;
+      else overspentEarlier += overspent;
+      if (resets) {
+        balance += overspent;
+        resetByCat.set(cat.id, (resetByCat.get(cat.id) ?? 0) + overspent);
       }
+    };
+
+    rollover(firstRollover);
+    for (; next < flows.length; next += 1) {
+      const [flowMonth, amount] = flows[next];
+      if (flowMonth >= monthStr) break;
+      balance += amount;
+      rollover(nextMonthKey(flowMonth));
     }
   }
 
@@ -310,7 +327,9 @@ export function computeBudgetMonth(input: BudgetInput): BudgetMonth {
     const assigned = currentMonthAssigned.get(cat.id) ?? 0;
     const activity = currentMonthActivity.get(cat.id) ?? 0;
     const available =
-      (cumulativeAssigned.get(cat.id) ?? 0) + (cumulativeActivity.get(cat.id) ?? 0);
+      (cumulativeAssigned.get(cat.id) ?? 0) +
+      (cumulativeActivity.get(cat.id) ?? 0) +
+      (resetByCat.get(cat.id) ?? 0);
 
     categoryRows.set(cat.id, {
       ...cat,
@@ -444,7 +463,12 @@ export function computeBudgetMonth(input: BudgetInput): BudgetMonth {
   // Single pool: a positive Ready-to-assign drains toward zero by money
   // already assigned in later months, floored at zero. A genuinely over-assigned
   // current month (cur < 0) keeps its true negative — never floored.
-  const cur = totalIncome - totalAssigned - overspentLastMonth - openingCcDebt;
+  const cur =
+    totalIncome -
+    totalAssigned -
+    overspentLastMonth -
+    overspentEarlier -
+    openingCcDebt;
   const readyToAssign = cur < 0 ? cur : Math.max(0, cur - futureAssigned);
 
   // Current month income = activity in income categories for this month only
@@ -471,12 +495,19 @@ export function computeBudgetMonth(input: BudgetInput): BudgetMonth {
     totalIncome,
     totalAssigned,
     overspentLastMonth,
+    overspentEarlier,
     currentMonthIncome,
     currentMonthAssigned: currentMonthAssignedSum,
     expectedIncome: expectedIncome ?? null,
     openingCcDebt,
     futureAssigned,
   };
+}
+
+/** "2026-12-01" → "2027-01-01" */
+function nextMonthKey(monthKey: string): string {
+  const [y, m] = monthKey.split("-").map(Number);
+  return formatDateStr(new Date(y, m, 1));
 }
 
 function formatDateStr(date: Date): string {

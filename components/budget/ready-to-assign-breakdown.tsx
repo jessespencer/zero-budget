@@ -17,6 +17,7 @@ type ReadyToAssignBreakdownProps = {
   totalIncome: number;
   totalAssigned: number;
   overspentLastMonth: number;
+  overspentEarlier: number;
   openingCcDebt: number;
   futureAssigned: number;
 };
@@ -54,19 +55,29 @@ export function ReadyToAssignBreakdown({
   totalIncome,
   totalAssigned,
   overspentLastMonth,
+  overspentEarlier,
   openingCcDebt,
   futureAssigned,
 }: ReadyToAssignBreakdownProps) {
   const inflowThisMonth = currentMonthIncome;
   const assignedThisMonth = currentMonthAssigned;
+  // Overspending absorbed at earlier rollovers is already spent, so it nets out
+  // of what those months carried forward.
   const priorMonthsNet =
-    totalIncome - currentMonthIncome - (totalAssigned - currentMonthAssigned);
+    totalIncome -
+    currentMonthIncome -
+    (totalAssigned - currentMonthAssigned) -
+    overspentEarlier;
   const overspentPrev = overspentLastMonth;
 
   // Pool the existing rows sum to, before future-month drain. The future row
   // is capped to this so the visible line items always reconcile to the total.
   const curBeforeFuture =
-    totalIncome - totalAssigned - overspentLastMonth - openingCcDebt;
+    totalIncome -
+    totalAssigned -
+    overspentLastMonth -
+    overspentEarlier -
+    openingCcDebt;
   const displayedFuture = Math.max(
     0,
     Math.min(futureAssigned, curBeforeFuture)

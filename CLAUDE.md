@@ -93,6 +93,7 @@ Zero is a personal finance app (envelope budgeting) built with **Next.js 15 App 
 - Assigned + activity = available (cumulative across months)
 - Overspent categories from prior months deduct from Ready to Assign
 - Ready to Assign = total income − total assigned − overspent deduction
+- From `app_settings.overspend_reset_month` on (migration 031), an overspent category restarts the next month at $0 and its deduction from Ready to assign is permanent. Earlier months keep the old rule on purpose: the negative stays in the category
 
 ### Key libraries
 

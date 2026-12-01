@@ -142,6 +142,7 @@ function makeBudget(groups: CategoryGroupWithCategories[] = defaultGroups()): Bu
     totalIncome: 0,
     totalAssigned: 0,
     overspentLastMonth: 0,
+    overspentEarlier: 0,
     currentMonthIncome: 0,
     currentMonthAssigned: 0,
     expectedIncome: null,

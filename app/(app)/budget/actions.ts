@@ -8,7 +8,11 @@ import { revalidatePath } from "next/cache";
 import { prevMonth } from "@/lib/format";
 import { computeBudgetMonth } from "@/lib/budget-engine";
 import { computeCategoryUnderfunded } from "@/lib/target-utils";
-import { getBudgetStartMonth, setSetting } from "@/lib/app-settings";
+import {
+  getBudgetStartMonth,
+  getOverspendResetMonth,
+  setSetting,
+} from "@/lib/app-settings";
 import {
   ONBOARDING_DISMISSED_KEY,
   ONBOARDING_TRANSFER_PLAN_SEEN_KEY,
@@ -75,6 +79,7 @@ export async function getBudgetData(month: string): Promise<BudgetInput> {
     splits,
     targets,
     budgetStartMonth: getBudgetStartMonth(),
+    overspendResetMonth: getOverspendResetMonth(),
     expectedIncome: forecastRow ? forecastRow.expected_income : null,
   };
 }

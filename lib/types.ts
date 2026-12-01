@@ -271,6 +271,10 @@ export type BudgetMonth = {
   totalIncome: number;
   totalAssigned: number;
   overspentLastMonth: number;
+  // Overspending absorbed at earlier rollovers since the reset began (see
+  // `overspendResetMonth`). Stays out of Ready to assign for good, because the
+  // categories behind it restarted at $0.
+  overspentEarlier: number;
   currentMonthIncome: number;
   // Sum of assignments made *in this month only* across non-income categories.
   // Mirrors the exclusion semantics of totalAssigned so that the popover's

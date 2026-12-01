@@ -36,6 +36,7 @@ type BudgetHeaderProps = {
   totalIncome: number;
   totalAssigned: number;
   overspentLastMonth: number;
+  overspentEarlier: number;
   openingCcDebt: number;
   futureAssigned: number;
 };
@@ -61,6 +62,7 @@ export function BudgetHeader({
   totalIncome,
   totalAssigned,
   overspentLastMonth,
+  overspentEarlier,
   openingCcDebt,
   futureAssigned,
 }: BudgetHeaderProps) {
@@ -178,6 +180,7 @@ export function BudgetHeader({
                 totalIncome={totalIncome}
                 totalAssigned={totalAssigned}
                 overspentLastMonth={overspentLastMonth}
+                overspentEarlier={overspentEarlier}
                 openingCcDebt={openingCcDebt}
                 futureAssigned={futureAssigned}
               />

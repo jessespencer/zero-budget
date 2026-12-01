@@ -22,7 +22,12 @@ import { computeBudgetMonth } from "@/lib/budget-engine";
 //                     chain: every categorized dollar is either in Ready to
 //                     assign or in a category's available. Nothing is created
 //                     or lost by the engine or the fetch.
-//   5. Undo         — undoing an action puts the money back exactly where it
+//   5. Rollover     — in every month from the overspend reset on, Ready to
+//                     assign (before future months drain it) plus every
+//                     category's available, negatives included, is the money
+//                     categorized through that month. Overspending is counted
+//                     once, whether or not it's been covered.
+//   6. Undo         — undoing an action puts the money back exactly where it
 //                     was (balances, transactions, splits, assignments).
 //
 // The sequences are deterministic: a failure prints its seed and the full op
@@ -58,6 +63,17 @@ const DATES = [
   "2026-08-28",
 ] as const;
 const MONTHS = ["2026-04-01", "2026-05-01", "2026-06-01", "2026-07-01"] as const;
+
+const ROLLOVER_MONTHS = [
+  "2026-05-01",
+  "2026-06-01",
+  "2026-07-01",
+  "2026-08-01",
+  "2026-09-01",
+  "2026-10-01",
+] as const;
+// From the start, mid-history (old rule, then reset), and after everything.
+const RESET_MONTHS = ["2026-05-01", "2026-07-01", "2026-09-01"] as const;
 
 const SEED_COUNT = Number(process.env.MONEY_INVARIANT_SEEDS ?? 40);
 const STEPS = 70;
@@ -283,12 +299,67 @@ async function checkBudgetConservation(): Promise<string | null> {
   return null;
 }
 
+// Categorized money through the end of `month`, straight from the tables.
+function categorizedThrough(month: string): number {
+  const row = db
+    .prepare(
+      `SELECT
+         (SELECT COALESCE(SUM(t.amount), 0)
+            FROM transactions t
+            JOIN categories c ON c.id = t.category_id
+            JOIN category_groups g ON g.id = c.category_group_id
+           WHERE t.user_id = @user AND t.is_split_parent = 0
+             AND t.date >= @cutoff AND t.date < date(@month, '+1 month')
+             AND (g.is_income = 1 OR g.is_system = 0)) +
+         (SELECT COALESCE(SUM(s.amount), 0)
+            FROM transaction_splits s
+            JOIN transactions t ON t.id = s.parent_transaction_id
+            JOIN categories c ON c.id = s.category_id
+            JOIN category_groups g ON g.id = c.category_group_id
+           WHERE t.user_id = @user
+             AND t.date >= @cutoff AND t.date < date(@month, '+1 month')
+             AND (g.is_income = 1 OR g.is_system = 0)) AS total`
+    )
+    .get({ user: USER_ID, cutoff: CUTOFF, month }) as { total: number };
+  return row.total;
+}
+
+async function checkMonthlyConservation(): Promise<string | null> {
+  const { getBudgetData } = await import("@/app/(app)/budget/actions");
+  const resetMonth = (
+    db.prepare("SELECT value FROM app_settings WHERE key = 'overspend_reset_month'").get() as {
+      value: string;
+    }
+  ).value;
+
+  for (const month of ROLLOVER_MONTHS) {
+    if (month < resetMonth) continue;
+    const budget = computeBudgetMonth(await getBudgetData(month));
+    const held = [
+      ...budget.groups.flatMap((g) => g.categories),
+      ...budget.hiddenCategories,
+      ...budget.hiddenGroups.flatMap((g) => g.categories),
+    ].reduce((sum, c) => sum + c.available, 0);
+    const pool =
+      budget.totalIncome -
+      budget.totalAssigned -
+      budget.overspentLastMonth -
+      budget.overspentEarlier;
+    const expected = categorizedThrough(month);
+    if (Math.abs(pool + held - expected) > EPSILON) {
+      return `${month} does not conserve money (reset from ${resetMonth}): pool (${pool.toFixed(2)}) + available (${held.toFixed(2)}) != ${expected.toFixed(2)}`;
+    }
+  }
+  return null;
+}
+
 async function firstViolation(): Promise<string | null> {
   return (
     checkBalances() ??
     checkTransfers() ??
     checkSplits() ??
-    (await checkBudgetConservation())
+    (await checkBudgetConservation()) ??
+    (await checkMonthlyConservation())
   );
 }
 
@@ -770,6 +841,9 @@ function pickOp(rng: Rng): Op {
 async function runSequence(seed: number): Promise<void> {
   const rng = makeRng(seed);
   const log: string[] = [];
+  db.prepare("UPDATE app_settings SET value = ? WHERE key = 'overspend_reset_month'").run(
+    RESET_MONTHS[seed % RESET_MONTHS.length]
+  );
 
   const fail = (what: string): never => {
     throw new Error(
