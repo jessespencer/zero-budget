@@ -13,6 +13,14 @@ export function getBudgetStartMonth(): string {
   return getSetting("budget_start_month") ?? DEFAULT_BUDGET_START_MONTH;
 }
 
+/**
+ * First month that opens with overspent categories reset to $0 (migration 031).
+ * Null when unset, which leaves the engine on the pre-reset rule.
+ */
+export function getOverspendResetMonth(): string | null {
+  return getSetting("overspend_reset_month");
+}
+
 export function setSetting(key: string, value: string): void {
   getDb()
     .prepare(

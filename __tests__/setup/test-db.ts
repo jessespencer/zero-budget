@@ -41,6 +41,8 @@ export function createTestDb(): Database.Database {
   // cutover the fixtures were written against; tests that need a different
   // one still override it.
   db.prepare("UPDATE app_settings SET value = '2026-05-01' WHERE key = 'budget_start_month'").run();
+  // Same for migration 031, which counts from the real date.
+  db.prepare("UPDATE app_settings SET value = '2026-05-01' WHERE key = 'overspend_reset_month'").run();
 
   return db;
 }

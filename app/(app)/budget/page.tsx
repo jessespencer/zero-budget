@@ -101,6 +101,7 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
           totalIncome={budget.totalIncome}
           totalAssigned={budget.totalAssigned}
           overspentLastMonth={budget.overspentLastMonth}
+          overspentEarlier={budget.overspentEarlier}
           openingCcDebt={budget.openingCcDebt}
           futureAssigned={budget.futureAssigned}
         />

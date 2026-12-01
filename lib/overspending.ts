@@ -13,11 +13,10 @@ type CategoryAmounts = Pick<
 /**
  * How much a category was overspent *this month*, as a positive amount.
  *
- * `available` is cumulative, so an overspend from an earlier month stays in it
- * forever — but Ready to assign already absorbed that part at rollover (the
- * engine's `overspentLastMonth`). Only what was added this month is still
- * unaccounted for, and it's all that should be flagged: covering the older part
- * too would pay for it twice.
+ * Before the engine's `overspendResetMonth`, `available` also carries overspends
+ * from earlier months, which Ready to assign already absorbed at rollover. Only
+ * what was added this month is still unaccounted for, and it's all that should
+ * be flagged: covering the older part too would pay for it twice.
  */
 export function overspentThisMonth(category: CategoryAmounts): number {
   const carried = availableCents(
