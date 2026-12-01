@@ -53,6 +53,7 @@ import {
 } from "@/components/ui/sheet";
 import { CategoryGroupRow } from "./category-group-row";
 import { HiddenCategoriesSection } from "./hidden-categories-section";
+import { HiddenOverspendBanner } from "./hidden-overspend-banner";
 import { CategoryDetailPanel } from "./category-detail-panel";
 import type { SelectCategoryOptions } from "./category-row";
 import { BudgetOverviewPanel } from "./budget-overview-panel";
@@ -1080,6 +1081,7 @@ export function BudgetTable({
     <div className="relative flex flex-1 overflow-hidden">
       {/* Main table area */}
       <div className="flex-1 overflow-auto">
+        <HiddenOverspendBanner budget={budget} onMutate={pushMutation} />
         {/* One control row: filters on the left, page actions on the right.
             Sits OUTSIDE the role="table" region so its buttons aren't
             announced as table cells. */}
