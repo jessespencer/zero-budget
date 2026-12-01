@@ -93,8 +93,10 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
           month={budget.month}
           currentMonthIncome={budget.currentMonthIncome}
           currentMonthAssigned={budget.currentMonthAssigned}
-          currentMonthActivity={budget.groups
+          // Hidden rows included: "Assigned" counts them, so "Spent" must too.
+          currentMonthActivity={[...budget.groups, ...budget.hiddenGroups]
             .flatMap((g) => g.categories)
+            .concat(budget.hiddenCategories)
             .reduce((sum, c) => sum + c.activity, 0)}
           totalIncome={budget.totalIncome}
           totalAssigned={budget.totalAssigned}

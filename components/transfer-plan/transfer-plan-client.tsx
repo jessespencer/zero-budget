@@ -26,6 +26,7 @@ import { useMaskedCurrency } from "@/components/shared/use-masked-currency";
 import { useAmountsHidden } from "@/components/shared/privacy-provider";
 import { cn } from "@/lib/utils";
 import { roundCents } from "@/lib/db-utils";
+import { overspentItems } from "@/lib/overspending";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useUndoRedo } from "@/lib/use-undo-redo";
@@ -264,6 +265,8 @@ export function TransferPlanClient({
     return computeTransferPlan({ budgetMonth, accounts, actualBalances });
   }, [budgetMonth, accounts, actualBalances, noPrimary]);
 
+  const overspent = useMemo(() => overspentItems(budgetMonth), [budgetMonth]);
+
   const allocatedByAccount = useMemo(() => {
     const map = new Map<string, number>();
     for (const group of budgetMonth.groups) {
@@ -416,6 +419,7 @@ export function TransferPlanClient({
                 <RemainingBreakdown
                   result={result}
                   primaryAccountName={primaryAccount?.name ?? "Checking"}
+                  overspent={overspent}
                 />
               </PopoverContent>
             </Popover>

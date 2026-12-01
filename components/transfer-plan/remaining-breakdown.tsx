@@ -6,11 +6,15 @@ import {
   BreakdownRow,
   BreakdownTotal,
 } from "@/components/shared/breakdown-list";
+import { useMaskedCurrency } from "@/components/shared/use-masked-currency";
+import type { OverspentItem } from "@/lib/overspending";
 import type { TransferPlanResult } from "@/lib/transfer-engine";
 
 type RemainingBreakdownProps = {
   result: TransferPlanResult;
   primaryAccountName: string;
+  // Categories overspent this month, hidden ones included.
+  overspent: OverspentItem[];
 };
 
 /**
@@ -26,7 +30,12 @@ type RemainingBreakdownProps = {
  * Zero-amount transfers and payments are left out. The total row shows
  * `summary.remaining` itself, so it always matches the header.
  */
-export function RemainingBreakdown({ result, primaryAccountName }: RemainingBreakdownProps) {
+export function RemainingBreakdown({
+  result,
+  primaryAccountName,
+  overspent,
+}: RemainingBreakdownProps) {
+  const fmt = useMaskedCurrency();
   const { summary, savingsTransfers, creditCardPayments, buffers } = result;
   const transfers = savingsTransfers.filter((t) => Math.round(t.transferAmount * 100) > 0);
   const payments = creditCardPayments.filter((p) => Math.round(p.paymentDue * 100) > 0);
@@ -68,6 +77,34 @@ export function RemainingBreakdown({ result, primaryAccountName }: RemainingBrea
       </ul>
 
       <BreakdownTotal label="Remaining" amount={summary.remaining} />
+
+      {/* Context, not line items: this spending has already left the account
+          balances above, so it isn't part of the sum. Only shown when short —
+          that's when Ready to assign can read zero while this page is red. */}
+      {summary.remaining < 0 && overspent.length > 0 && (
+        <div className="mt-2 text-sm">
+          <p className="font-semibold">Overspent this month</p>
+          <ul className="mt-1 flex flex-col gap-1">
+            {overspent.map((item) => (
+              <li key={item.id} className="flex items-center justify-between gap-3">
+                <span className="min-w-0 truncate">
+                  {item.name}
+                  {item.hidden && (
+                    <span className="text-muted-foreground"> (hidden)</span>
+                  )}
+                </span>
+                <span className="tabular-nums text-negative zero-amount">
+                  {fmt(item.amount)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Already spent, but not covered by your budget. Ready to assign
+            won&apos;t drop for it until next month.
+          </p>
+        </div>
+      )}
 
       <BreakdownNote>
         Remaining is what&apos;s left in {primaryAccountName} after this

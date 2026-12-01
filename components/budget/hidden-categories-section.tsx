@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { ChevronRight, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useMaskedCurrency } from "@/components/shared/use-masked-currency";
@@ -8,14 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SelectCheckbox } from "./select-checkbox";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
-import {
-  unarchiveCategoryWithSnapshot,
-  restoreUnarchiveCategorySnapshot,
-  unarchiveGroupWithSnapshot,
-  restoreUnarchiveGroupSnapshot,
-} from "@/app/(app)/budget/actions";
-import { useToast } from "@/components/ui/toast";
-import { useUndoRedo } from "@/lib/use-undo-redo";
+import { availableCents } from "@/lib/db-utils";
+import { useUnhide } from "./use-unhide";
 import type { CategoryWithBudget, CategoryGroupWithCategories } from "@/lib/types";
 import type { MutationEntry, MutationId } from "@/lib/use-undo-redo";
 
@@ -95,68 +89,9 @@ export function HiddenCategoriesSection({
   onToggleGroup,
   onToggleCategory,
 }: HiddenCategoriesSectionProps) {
-  const [, startTransition] = useTransition();
   const [expanded, setExpanded] = useState(false);
   const childrenId = "hidden-group-children";
-  const { toast } = useToast();
-  // The undo stack is a module singleton, so this reaches the same stack
-  // budget-table pushes to — no need to thread undoEntry down as a prop.
-  const { undoEntry } = useUndoRedo();
-
-  // Unhide lands the row back in its group up the page, usually scrolled well
-  // above the Hidden section the click happened in — the effect is off-screen,
-  // which CLAUDE.md's table answers with a toast.
-  const handleUnhideGroup = (group: CategoryGroupWithCategories) => {
-    startTransition(async () => {
-      try {
-        const snapshot = await unarchiveGroupWithSnapshot(group.id);
-        const entryId = onMutate({
-          label: `Unhide "${group.name}"`,
-          forward: async () => {
-            await unarchiveGroupWithSnapshot(group.id);
-          },
-          backward: async () => {
-            await restoreUnarchiveGroupSnapshot(snapshot);
-          },
-        });
-        toast({
-          message: `Unhid group "${group.name}"`,
-          action: { label: "Undo", onClick: () => undoEntry(entryId) },
-        });
-      } catch {
-        toast({
-          message: `Couldn't unhide "${group.name}". Nothing was changed.`,
-          variant: "error",
-        });
-      }
-    });
-  };
-
-  const handleUnhideCategory = (categoryId: string, categoryName: string) => {
-    startTransition(async () => {
-      try {
-        const snapshot = await unarchiveCategoryWithSnapshot(categoryId);
-        const entryId = onMutate({
-          label: `Unhide "${categoryName}"`,
-          forward: async () => {
-            await unarchiveCategoryWithSnapshot(categoryId);
-          },
-          backward: async () => {
-            await restoreUnarchiveCategorySnapshot(snapshot);
-          },
-        });
-        toast({
-          message: `Unhid "${categoryName}"`,
-          action: { label: "Undo", onClick: () => undoEntry(entryId) },
-        });
-      } catch {
-        toast({
-          message: `Couldn't unhide "${categoryName}". Nothing was changed.`,
-          variant: "error",
-        });
-      }
-    });
-  };
+  const { unhideGroup, unhideCategory } = useUnhide(onMutate);
 
   // Count = every hidden category, whether hidden as part of a group or
   // individually.
@@ -194,7 +129,7 @@ export function HiddenCategoriesSection({
             group={group}
             selected={selectedGroupIds.has(group.id)}
             onToggleSelect={() => onToggleGroup(group.id)}
-            onUnhide={() => handleUnhideGroup(group)}
+            onUnhide={() => unhideGroup(group)}
           />
         ))}
 
@@ -209,7 +144,7 @@ export function HiddenCategoriesSection({
             parentName={groupNamesById?.get(cat.category_group_id)}
             selected={selectedCategoryIds.has(cat.id)}
             onToggle={() => onToggleCategory(cat.id)}
-            onUnhide={() => handleUnhideCategory(cat.id, cat.name)}
+            onUnhide={() => unhideCategory(cat)}
           />
         ))}
       </div>
@@ -233,7 +168,6 @@ function FlatHiddenCategoryRow({
   onToggle: () => void;
   onUnhide: () => void;
 }) {
-  const fmt = useMaskedCurrency();
   return (
     <div
       className={cn(GRID, "hover:bg-accent/30 text-[14px] border-b border-border/70 group/hidden-row")}
@@ -272,9 +206,7 @@ function FlatHiddenCategoryRow({
       </div>
       <span />
       <span />
-      <span className="text-right tabular-nums zero-amount text-foreground/80">
-        {fmt(cat.available)}
-      </span>
+      <HiddenAvailable available={cat.available} />
     </div>
   );
 }
@@ -364,7 +296,6 @@ function CountBadge({ n }: { n: number }) {
 // no visible group to live under until the whole group is unhidden). Aligns
 // with the non-hidden categories via the shared RowLead.
 function CategoryLine({ name, available }: { name: string; available: number }) {
-  const fmt = useMaskedCurrency();
   return (
     <div className={cn(GRID, "hover:bg-accent/30 text-[14px] border-b border-border/70")}>
       <div className="flex items-center gap-1 min-w-0">
@@ -373,10 +304,24 @@ function CategoryLine({ name, available }: { name: string; available: number }) 
       </div>
       <span />
       <span />
-      <span className="text-right tabular-nums zero-amount text-foreground/80">
-        {fmt(available)}
-      </span>
+      <HiddenAvailable available={available} />
     </div>
+  );
+}
+
+// Red when overspent, same cents-level test as the live grid's pills.
+function HiddenAvailable({ available }: { available: number }) {
+  const fmt = useMaskedCurrency();
+  const cents = availableCents(available);
+  return (
+    <span
+      className={cn(
+        "text-right tabular-nums zero-amount",
+        cents < 0 ? "font-semibold text-negative" : "text-foreground/80"
+      )}
+    >
+      {fmt(cents)}
+    </span>
   );
 }
 
