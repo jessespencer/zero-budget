@@ -11,7 +11,7 @@ export default function DateInputPlaygroundPage() {
     <PlaygroundShell
       title="Date input"
       source="components/shared/date-input.tsx"
-      description="Native date input with calendar icon and design-token styling. Use instead of plain <input type='date'>."
+      description="Native typing with Zero's own calendar popover (OS picker on touch). Use instead of plain <input type='date'>."
     >
       <Section title="Default">
         <div className="max-w-xs">

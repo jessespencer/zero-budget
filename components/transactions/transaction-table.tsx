@@ -274,7 +274,7 @@ function InlineDateEditor({
       <DateInput
         value={draft.date}
         onChange={(e) => setDraft({ ...draft, date: e.target.value })}
-        className={cn(inlineEditorClass, "pr-7")}
+        className={cn(inlineEditorClass, "pr-9")}
       />
     </div>
   );
