@@ -125,6 +125,20 @@ describe("DateInput calendar", () => {
     expect(screen.queryByRole("grid")).not.toBeInTheDocument();
   });
 
+  it("lines a wide field's calendar up under the icon and a narrow one under the field's left edge", async () => {
+    const user = userEvent.setup();
+    const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(600);
+    const { unmount } = render(<Controlled />);
+    await openPicker(user);
+    expect(document.querySelector("[data-slot=popover-content]")).toHaveAttribute("data-align", "end");
+    unmount();
+
+    width.mockReturnValue(200);
+    render(<Controlled />);
+    await openPicker(user);
+    expect(document.querySelector("[data-slot=popover-content]")).toHaveAttribute("data-align", "start");
+  });
+
   it("stays closed when the field is disabled", () => {
     render(<DateInput aria-label="Date" defaultValue="2026-06-09" disabled />);
     expect(screen.getByRole("button", { name: "Choose date" })).toBeDisabled();
