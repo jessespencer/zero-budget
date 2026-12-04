@@ -83,8 +83,42 @@ if [[ "${ALLOW_NEW_PAYEES:-0}" != "1" ]]; then
   fi
 fi
 
+# 2c. Refuse rows a schedule will post. An auto-posting schedule on this account
+#     inserts its own transaction the next time the app loads a page (once its
+#     next_date arrives), so importing the same line too counts it twice. Seen in
+#     practice: a statement's two monthly brokerage transfers were imported, and
+#     seconds later the app posted both again from their schedules. A row matches
+#     when the amount is equal and its date is within 7 days of the schedule's
+#     next_date. Override with ALLOW_SCHEDULED=1 for a genuine one-off that happens
+#     to share an amount with a schedule.
+if [[ "${ALLOW_SCHEDULED:-0}" != "1" ]]; then
+  CLASH=""
+  while IFS=$'\t' read -r d p a _rest; do
+    [[ -z "${d:-}" || "$d" == \#* || -z "${a:-}" ]] && continue
+    # build-sql.mjs rejects a non-numeric amount; skip it here rather than put it in SQL.
+    [[ "$a" =~ ^-?[0-9]+(\.[0-9]+)?$ ]] || continue
+    hit=$(zdb_sql -separator ' | ' <<SQL
+SELECT s.next_date, printf('%.2f', s.amount), coalesce(s.payee, s.name, '')
+FROM scheduled_transactions s
+WHERE s.account_id = '$ACCT_ID' AND s.completed = 0 AND s.posts_transaction = 1
+  AND round(s.amount, 2) = round(${a}, 2)
+  AND abs(julianday(s.next_date) - julianday('${d//$Q/$Q$Q}')) <= 7
+LIMIT 1;
+SQL
+)
+    [[ -n "$hit" ]] && CLASH+="  - $d  ${p}  $a   ↔ schedule: $hit"$'\n'
+  done < "$TSV"
+  if [[ -n "$CLASH" ]]; then
+    echo "ERROR: these rows match a schedule that will post them itself:" >&2
+    printf '%s' "$CLASH" >&2
+    echo "Drop them from the TSV and let the schedule post (or post it early from the Schedules page)." >&2
+    echo "Set ALLOW_SCHEDULED=1 only if a row is a separate one-off with the same amount." >&2
+    exit 1
+  fi
+fi
+
 # 3. WAL-safe backup before any write.
-BK=$(zdb_backup zero-pre-import)
+BK=$(zdb_backup zero-pre-import) || { echo "ERROR: backup failed; nothing was written." >&2; exit 1; }
 echo "backup: $BK"
 
 # 4. Build SQL locally (uuids, escaping, gated balance) and apply it.

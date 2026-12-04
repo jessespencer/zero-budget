@@ -61,7 +61,7 @@ if [[ -n "$BAD" ]]; then
 fi
 
 # WAL-safe backup before any write.
-BK=$(zdb_backup zero-pre-promote)
+BK=$(zdb_backup zero-pre-promote) || { echo "ERROR: backup failed; nothing was written." >&2; exit 1; }
 echo "backup: $BK"
 
 TS="$(date -u +'%Y-%m-%d %H:%M:%S')"
