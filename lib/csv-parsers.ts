@@ -1,3 +1,5 @@
+import { toLocalIsoDate } from "@/lib/format";
+
 export type ParsedTransaction = {
   date: string;
   payee: string;
@@ -388,7 +390,7 @@ export function parseCSVLine(line: string): string[] {
 }
 
 function normalizeDate(dateStr: string): string {
-  if (!dateStr) return new Date().toISOString().slice(0, 10);
+  if (!dateStr) return toLocalIsoDate();
 
   // Try MM/DD/YYYY
   const slashMatch = dateStr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
@@ -409,8 +411,8 @@ function normalizeDate(dateStr: string): string {
   // Fallback
   const d = new Date(dateStr);
   if (!isNaN(d.getTime())) {
-    return d.toISOString().slice(0, 10);
+    return toLocalIsoDate(d);
   }
 
-  return new Date().toISOString().slice(0, 10);
+  return toLocalIsoDate();
 }

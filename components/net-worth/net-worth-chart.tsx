@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { formatDate, maskCurrency } from "@/lib/format";
+import { formatDate, maskCurrency, toLocalIsoDate } from "@/lib/format";
 import { useMaskedCurrency } from "@/components/shared/use-masked-currency";
 import { useAmountsHidden } from "@/components/shared/privacy-provider";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,7 @@ type NetWorthChartProps = {
 };
 
 function todayDateStr(): string {
-  return new Date().toISOString().slice(0, 10);
+  return toLocalIsoDate();
 }
 
 function compactMoney(v: number): string {

@@ -91,6 +91,14 @@ export const getMonthKey = (date: Date = new Date()): string => {
   return format(d, "yyyy-MM-dd");
 };
 
+/**
+ * Returns the local calendar date as "2026-04-17". Use this for "today", never
+ * `toISOString().slice(0, 10)`: that is the UTC date, which in the Americas
+ * rolls into tomorrow (and on the last evening, next month) hours early.
+ */
+export const toLocalIsoDate = (date: Date = new Date()): string =>
+  format(date, "yyyy-MM-dd");
+
 /** Parses "2026-04-01" into a Date */
 export const parseMonthKey = (key: string): Date => {
   return parse(key, "yyyy-MM-dd", new Date());

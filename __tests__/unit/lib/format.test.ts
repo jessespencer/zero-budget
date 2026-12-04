@@ -8,6 +8,7 @@ import {
   formatMonthYear,
   prevMonth,
   nextMonth,
+  toLocalIsoDate,
 } from "@/lib/format";
 
 describe("formatCurrency", () => {
@@ -102,5 +103,29 @@ describe("prevMonth / nextMonth", () => {
 
   it("nextMonth handles year boundary (Dec -> Jan)", () => {
     expect(nextMonth("2025-12-01")).toBe("2026-01-01");
+  });
+});
+
+describe("toLocalIsoDate", () => {
+  const originalTz = process.env.TZ;
+
+  beforeEach(() => {
+    process.env.TZ = "America/New_York";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 8pm Eastern on Dec 31 — already Jan 1 of the next year in UTC.
+    vi.setSystemTime(new Date("2027-01-01T01:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    process.env.TZ = originalTz;
+  });
+
+  it("returns today's local calendar date when UTC has already rolled over", () => {
+    expect(toLocalIsoDate()).toBe("2026-12-31");
+  });
+
+  it("formats a given date in local time", () => {
+    expect(toLocalIsoDate(new Date(2026, 3, 17, 23, 59))).toBe("2026-04-17");
   });
 });

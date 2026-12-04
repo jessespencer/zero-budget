@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { toLocalIsoDate } from "@/lib/format";
 import {
   Dialog,
   DialogContent,
@@ -62,7 +63,7 @@ type TransferDialogProps = {
 };
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return toLocalIsoDate();
 }
 
 export function TransferDialog({

@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { toLocalIsoDate } from "@/lib/format";
 import Database from "better-sqlite3";
 import { createTestDb, setTestDb, clearTestDb } from "../../setup/test-db";
 import {
@@ -21,7 +22,7 @@ afterEach(() => {
   db.close();
 });
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => toLocalIsoDate();
 
 const accountRow = (id: string) =>
   db
@@ -252,6 +253,41 @@ describe("createAccount", () => {
     expect(result.totalAssigned).toBe(0);
     expect(result.overspentLastMonth).toBe(0);
     expect(result.readyToAssign).toBe(400000);
+  });
+
+  // ── Month boundary: local date, not UTC ────────────────────────────────
+  // 9pm Pacific on Nov 30 is already Dec 1 in UTC. A starting balance dated
+  // from the UTC clock lands in December and misses November's Ready to
+  // Assign, which is the month the user is looking at.
+  describe("on the last evening of a month in a US time zone", () => {
+    const originalTz = process.env.TZ;
+
+    beforeEach(() => {
+      process.env.TZ = "America/Los_Angeles";
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-01T05:00:00Z")); // Nov 30, 21:00 PST
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      process.env.TZ = originalTz;
+    });
+
+    it("dates the starting balance today in local time so it counts toward this month", async () => {
+      const { createAccount } = await import("@/app/(app)/accounts/[id]/actions");
+      const id = await createAccount({
+        name: "TEST",
+        type: "checking",
+        currentBalance: 1000,
+      });
+
+      expect(transactionRows(id)[0].date).toBe("2026-11-30");
+
+      const { getBudgetData } = await import("@/app/(app)/budget/actions");
+      const { computeBudgetMonth } = await import("@/lib/budget-engine");
+      const result = computeBudgetMonth(await getBudgetData("2026-11-01"));
+      expect(result.readyToAssign).toBe(1000);
+    });
   });
 });
 

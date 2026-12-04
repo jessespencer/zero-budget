@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { toLocalIsoDate } from "@/lib/format";
 import { cn, fieldClass } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field-group";
@@ -19,7 +20,7 @@ type AssetValuePanelProps = {
 };
 
 function todayDateStr(): string {
-  return new Date().toISOString().slice(0, 10);
+  return toLocalIsoDate();
 }
 
 /**

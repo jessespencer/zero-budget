@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { toLocalIsoDate } from "@/lib/format";
 import { getDb, DEFAULT_USER_ID } from "@/lib/db";
 import { mapRow, mapRows, newId, now, roundCents } from "@/lib/db-utils";
 import type {
@@ -65,7 +66,7 @@ const VALID_ASSET_TYPES: ReadonlySet<TrackedAssetType> = new Set<TrackedAssetTyp
 );
 
 function todayDateStr(): string {
-  return new Date().toISOString().slice(0, 10);
+  return toLocalIsoDate();
 }
 
 function assertFiniteNumber(value: unknown, field: string): asserts value is number {

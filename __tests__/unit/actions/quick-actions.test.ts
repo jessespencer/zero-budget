@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { toLocalIsoDate } from "@/lib/format";
 import Database from "better-sqlite3";
 import { createTestDb, setTestDb, clearTestDb } from "../../setup/test-db";
 import { __resetCutoffCache } from "@/lib/balance";
@@ -138,7 +139,7 @@ describe("createQuickTransaction", () => {
       category_id: "cat-groceries",
     });
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = toLocalIsoDate();
     const stored = getTxn(txn.id)!;
     expect(stored.date).toBe(today);
   });
@@ -378,7 +379,7 @@ describe("createQuickTransfer", () => {
       amount: 100,
     });
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = toLocalIsoDate();
     expect(getTxn(snapshot.outflowTxnId)!.date).toBe(today);
     expect(getTxn(snapshot.inflowTxnId)!.date).toBe(today);
   });
