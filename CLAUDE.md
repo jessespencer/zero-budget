@@ -153,7 +153,7 @@ Canonical pickers live in `components/shared/`. **Use them. Do not use native `<
 | Category picker (single, grouped)          | `CategoryCombobox`                                 | Type-ahead, Arrow/Enter/Escape nav, grouped + optional income section + optional Split |
 | Account picker                             | `AccountCombobox`                                  | Same UX shape as CategoryCombobox                                                  |
 | Payee picker (with default category)       | `PayeeCombobox`                                    | Returns `(name, defaultCategoryId)` on change                                      |
-| Date input                                 | `DateInput` (`components/shared/date-input.tsx`)   | Native pickers vary across OS and don't match our token system                     |
+| Date input                                 | `DateInput` (`components/shared/date-input.tsx`)   | Native typing + our `Calendar` popover (`components/shared/calendar.tsx`); touch devices get the OS picker. Native pickers don't match our tokens |
 | Month / year selector                      | `MonthSelector` / `YearSelector`                   | Consistent header chrome across budget, insights, transfer plan                   |
 | Confirm a destructive action               | `ConfirmDialog`                                    | Wraps the shadcn Dialog with our destructive-button conventions                    |
 | Empty-state placeholder                    | `EmptyState`                                       | Used in every table/list when the dataset is empty. `variant="compact"` (text only) for a no-match inside a dialog, card, or search |
