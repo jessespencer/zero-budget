@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { cn, tableHeaderRow } from "@/lib/utils";
 import { OPEN_TABLE_ROW_CLASS } from "@/lib/row-classes";
 import { formatDate } from "@/lib/format";
@@ -60,7 +60,13 @@ type ScheduleTableProps = {
 
 const columnHelper = createColumnHelper<ScheduledTransactionWithDetails>();
 
-function buildColumns(): ColumnDef<ScheduledTransactionWithDetails, unknown>[] {
+type RowActions = {
+  onDuplicate: (s: ScheduledTransactionWithDetails) => void;
+};
+
+function buildColumns({
+  onDuplicate,
+}: RowActions): ColumnDef<ScheduledTransactionWithDetails, unknown>[] {
   return [
     columnHelper.display({
       id: "status",
@@ -128,7 +134,9 @@ function buildColumns(): ColumnDef<ScheduledTransactionWithDetails, unknown>[] {
     columnHelper.display({
       id: "actions",
       header: () => <span className="sr-only">Actions</span>,
-      cell: ({ row }) => <ScheduleActionsCell schedule={row.original} />,
+      cell: ({ row }) => (
+        <ScheduleActionsCell schedule={row.original} onDuplicate={onDuplicate} />
+      ),
     }) as ColumnDef<ScheduledTransactionWithDetails, unknown>,
   ];
 }
@@ -175,7 +183,17 @@ export function ScheduleTable({
     return () => window.clearTimeout(t);
   }, [flashId]);
 
-  const columns = useMemo(() => buildColumns(), []);
+  // Same split as edit: the source survives close so the dialog doesn't flip
+  // to an empty form during its exit animation.
+  const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const [duplicateSource, setDuplicateSource] =
+    useState<ScheduledTransactionWithDetails | null>(null);
+  const openDuplicate = useCallback((s: ScheduledTransactionWithDetails) => {
+    setDuplicateSource(s);
+    setDuplicateOpen(true);
+  }, []);
+
+  const columns = useMemo(() => buildColumns({ onDuplicate: openDuplicate }), [openDuplicate]);
 
   const table = useReactTable({
     data: schedules,
@@ -244,6 +262,15 @@ export function ScheduleTable({
         categories={categories}
         categoryGroups={categoryGroups}
         schedule={editingSchedule}
+      />
+
+      <ScheduleDialog
+        open={duplicateOpen}
+        onOpenChange={setDuplicateOpen}
+        accounts={accounts}
+        categories={categories}
+        categoryGroups={categoryGroups}
+        duplicateFrom={duplicateSource}
       />
     </div>
   );
@@ -319,8 +346,10 @@ function statusIcon(status: ScheduleStatus) {
 
 function ScheduleActionsCell({
   schedule,
+  onDuplicate,
 }: {
   schedule: ScheduledTransactionWithDetails;
+  onDuplicate: (s: ScheduledTransactionWithDetails) => void;
 }) {
   const [, startTransition] = useTransition();
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -457,6 +486,14 @@ function ScheduleActionsCell({
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onDuplicate(schedule);
+          }}
+        >
+          Duplicate
+        </DropdownMenuItem>
         {schedule.completed ? (
           <DropdownMenuItem
             onClick={(e) => {

@@ -16,6 +16,8 @@ vi.mock("@/app/(app)/schedules/actions", () => ({
   restartSchedule: vi.fn(() => Promise.resolve()),
   deleteScheduleWithSnapshot: vi.fn(() => Promise.resolve(null)),
   restoreScheduleSnapshot: vi.fn(() => Promise.resolve(true)),
+  createSchedule: vi.fn(() => Promise.resolve()),
+  updateSchedule: vi.fn(() => Promise.resolve()),
 }));
 import {
   postScheduleTransaction,
@@ -95,6 +97,18 @@ beforeEach(() => {
 });
 
 describe("ScheduleTable row menu", () => {
+  it("opens a prefilled 'Duplicate schedule' dialog from the row menu", async () => {
+    const user = userEvent.setup();
+    setup();
+
+    await clickMenuItem(user, /^duplicate$/i);
+
+    expect(
+      await screen.findByRole("heading", { name: /duplicate schedule/i })
+    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/schedule name/i)).toHaveValue("Rent (copy)");
+  });
+
   it("posts the scheduled occurrence, not today's", async () => {
     const user = userEvent.setup();
     setup();

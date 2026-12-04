@@ -45,6 +45,8 @@ type ScheduleDialogProps = {
   categories: { id: string; name: string; category_group_id: string }[];
   categoryGroups: { id: string; name: string; is_income: boolean; is_system?: boolean }[];
   schedule?: ScheduledTransactionWithDetails | null;
+  /** Prefill every field from this schedule but save it as a new one. */
+  duplicateFrom?: ScheduledTransactionWithDetails | null;
   initialValues?: ScheduleInitialValues | null;
 };
 
@@ -85,9 +87,11 @@ export function ScheduleDialog({
   categories,
   categoryGroups,
   schedule,
+  duplicateFrom,
   initialValues,
 }: ScheduleDialogProps) {
   const isEdit = !!schedule;
+  const source = schedule ?? duplicateFrom ?? null;
   const [isPending, startTransition] = useTransition();
   const { hidden } = useAmountsHidden();
 
@@ -110,30 +114,35 @@ export function ScheduleDialog({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (open && schedule) {
-      const amt = Number(schedule.amount);
-      setName(schedule.name || "");
-      setAccountId(schedule.account_id);
-      setPayee(schedule.payee || "");
+    if (open && source) {
+      const amt = Number(source.amount);
+      setName(
+        duplicateFrom && !schedule && source.name ? `${source.name} (copy)` : source.name || ""
+      );
+      setAccountId(source.account_id);
+      setPayee(source.payee || "");
       setIsExpense(amt < 0);
       setAmount(String(Math.abs(amt)));
-      setCategoryId(schedule.category_id || "");
-      setMemo(schedule.memo || "");
-      setFrequency(schedule.frequency);
-      setInterval(String(schedule.interval));
-      const fallback = deriveDayParts(schedule.start_date);
+      setCategoryId(source.category_id || "");
+      setMemo(source.memo || "");
+      setFrequency(source.frequency);
+      setInterval(String(source.interval));
+      const fallback = deriveDayParts(source.start_date);
       setDayOfMonth(
-        schedule.day_of_month != null ? String(schedule.day_of_month) : fallback?.dayOfMonth ?? ""
+        source.day_of_month != null ? String(source.day_of_month) : fallback?.dayOfMonth ?? ""
       );
       setDayOfWeek(
-        schedule.day_of_week != null ? String(schedule.day_of_week) : fallback?.dayOfWeek ?? ""
+        source.day_of_week != null ? String(source.day_of_week) : fallback?.dayOfWeek ?? ""
       );
-      setStartDate(schedule.start_date);
-      setEndDate(schedule.end_date || "");
-      setSkipWeekend(schedule.skip_weekend || "");
-      setPostsTransaction(schedule.posts_transaction);
+      const start = schedule ? source.start_date : duplicateStartDate(source);
+      setStartDate(start);
+      // An end date the copy would start after (typically why the source
+      // completed) is dropped rather than carried into an already-over copy.
+      setEndDate(source.end_date && (schedule || source.end_date >= start) ? source.end_date : "");
+      setSkipWeekend(source.skip_weekend || "");
+      setPostsTransaction(source.posts_transaction);
       setError("");
-    } else if (open && !schedule) {
+    } else if (open && !source) {
       resetForm();
       if (initialValues) {
         if (initialValues.accountId) setAccountId(initialValues.accountId);
@@ -147,7 +156,7 @@ export function ScheduleDialog({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, schedule?.id]);
+  }, [open, schedule?.id, duplicateFrom?.id]);
 
   const resetForm = () => {
     setName("");
@@ -238,7 +247,9 @@ export function ScheduleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit schedule" : "Add schedule"}</DialogTitle>
+          <DialogTitle>
+            {isEdit ? "Edit schedule" : duplicateFrom ? "Duplicate schedule" : "Add schedule"}
+          </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 pt-2">
@@ -539,6 +550,17 @@ export function ScheduleDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+// A copy starts at the source's next occurrence, never in the past. Copying
+// start_date verbatim would backdate the new schedule, and the auto-post
+// catch-up would then post every occurrence since — a second copy of each
+// transaction the source already posted. Day-of-month/week carry over, so the
+// copy keeps the source's cadence from wherever it starts.
+function duplicateStartDate(source: ScheduledTransactionWithDetails): string {
+  const today = todayStr();
+  if (source.completed) return today;
+  return source.next_date > today ? source.next_date : today;
 }
 
 function todayStr(): string {
