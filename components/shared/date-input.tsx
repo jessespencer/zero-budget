@@ -28,6 +28,9 @@ function setNativeValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+/** Calendar (280px) plus the popover's p-4. */
+const POPOVER_WIDTH = 312;
+
 /**
  * Typing stays native (segmented mm/dd/yyyy entry is hard to beat); only the
  * picker is ours. On touch devices the button opens the OS picker instead —
@@ -48,6 +51,9 @@ export function DateInput({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const pickedRef = useRef(false);
   const [open, setOpen] = useState(false);
+  // A field wider than the calendar lines it up under the icon (right edge);
+  // a narrower one keeps the left edges together so it doesn't hang off-side.
+  const [align, setAlign] = useState<"start" | "end">("start");
   const [pickerValue, setPickerValue] = useState("");
 
   const minStr = typeof min === "string" ? min : undefined;
@@ -65,6 +71,7 @@ export function DateInput({
         }
       }
       setPickerValue(input.value);
+      setAlign((wrapperRef.current?.offsetWidth ?? 0) > POPOVER_WIDTH ? "end" : "start");
       pickedRef.current = false;
     }
     setOpen(next);
@@ -135,7 +142,7 @@ export function DateInput({
         </Tooltip>
         <PopoverContent
           anchor={wrapperRef}
-          align="start"
+          align={align}
           className="w-auto p-4"
           // The calendar focuses its own day once mounted.
           initialFocus={false}
