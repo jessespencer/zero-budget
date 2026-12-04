@@ -106,6 +106,8 @@ Zero is a personal finance app (envelope budgeting) built with **Next.js 15 App 
 
 ## Conventions
 
+General UI rules (theming, tooltips, contrast, focus, responsive, motion) come from the maintainer's global `ui-constitution` skill. This section records only Zero's own tokens, components and deliberate exceptions.
+
 ### UI text
 - **Sentence case** for all user-facing text (headings, buttons, labels, tabs, menu items)
 - Only capitalize the first word and proper nouns (e.g. "Add expense", not "Add Expense")
@@ -128,7 +130,7 @@ Zero is a personal finance app (envelope budgeting) built with **Next.js 15 App 
 - `--color-negative`: red — negative / overspent
 - `--color-warning`: yellow — underfunded
 - `--color-info`: blue — informational
-- Light/dark/system theme support (oklch color space)
+- Theme: `next-themes` via `ThemeProvider` (`.dark` class, `defaultTheme="system"`). All colors are oklch tokens in `app/globals.css` — light in `:root`, dark in `.dark`
 - Interactive selection accents (checkboxes, multi-select indicators) use `accent-primary` — the brand green (hue 155), not `accent-positive` (hue 130, reserved for financial positives). Matches the Save button and other brand interactions. See `components/budget/select-checkbox.tsx` for the canonical pattern.
 
 ### Surface system — one token per role, no exceptions
