@@ -73,6 +73,16 @@ between a bank feed and a hand-kept envelope ledger (all seen in practice):
   + "$7 coin redemption" ↔ one DB "Cash $207"). Sum to reconcile; don't re-add the parts.
 - **Transfers** — bank "ONLINE PMT … CAPITAL ONE" is a DB transfer, already two-sided. Do
   **not** re-insert transfers through this skill (they need the in-app transfer flow).
+- **Lines a schedule will post** — `recon.sh` ends with the account's auto-posting schedules
+  due within 7 days. The app posts each one itself on the next page load once its date
+  arrives, so a statement line that matches one (same amount, date within a few days) is
+  **not a gap**: leave it out of the TSV, even when the bank's date is a day earlier than the
+  schedule's. Importing it too counts it twice (seen in practice: two monthly brokerage
+  transfers imported, then posted again by their schedules seconds later). If the app
+  already posted it, it's in the row list like any other. `insert.sh` refuses a row that
+  matches such a schedule; `ALLOW_SCHEDULED=1` overrides, only for a genuine one-off that
+  happens to share the amount. In the balance check, a matched schedule line counts as
+  present only once it has posted.
 - **Previously-pending rows that have now posted** — a `PENDING` row in `recon.sh` output that
   now appears as a *posted* line on the statement isn't a gap and isn't a duplicate: it's an
   already-inserted pending row whose money was held out of the balance. **Promote it, don't
@@ -180,6 +190,9 @@ anything's wrong, restore the printed backup path.
   balance exactly once (at promote), never zero or twice. `current_balance` always equals the
   statement's latest **posted** balance, never posted+pending.
 - **Account-agnostic** — account name is always a parameter. No hardcoded account.
+- **Schedules post themselves** — never import a line an auto-posting schedule will post
+  (`recon.sh` lists them; `insert.sh` refuses a match). If one was imported anyway, delete the
+  imported row and keep the schedule's: a schedule row deleted instead is re-posted.
 - **No new payees** — every payee maps onto an existing canonical name (`payees.sh`). `insert.sh`
   rejects unknown names; only override with `ALLOW_NEW_PAYEES=1` after confirming with the user.
 

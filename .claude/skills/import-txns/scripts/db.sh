@@ -64,13 +64,16 @@ zdb_sql() {
   fi
 }
 
+# Fails (non-zero) when the backup wasn't written, so callers can refuse to write.
+# The name carries the PID: two runs in the same second used to collide, VACUUM
+# INTO refused the existing file, and the import went ahead with no backup.
 zdb_backup() {
-  local bk="$ZDB_BACKUP_DIR/$1-$(date +%Y%m%d-%H%M%S).db"
+  local bk="$ZDB_BACKUP_DIR/$1-$(date +%Y%m%d-%H%M%S)-$$.db"
   if [ "$ZDB_MODE" = remote ]; then
     ssh -o ConnectTimeout=10 "$ZERO_REMOTE_HOST" "mkdir -p $(printf '%q' "$ZDB_BACKUP_DIR")" >&2
   else
     mkdir -p "$ZDB_BACKUP_DIR"
   fi
-  echo "VACUUM INTO '$bk';" | zdb_sql
+  echo "VACUUM INTO '$bk';" | zdb_sql || return 1
   echo "$bk"
 }

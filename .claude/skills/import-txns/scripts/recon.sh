@@ -41,4 +41,12 @@ LEFT JOIN categories c ON c.id = t.category_id
 WHERE t.account_id = (SELECT id FROM accounts WHERE name='$ACCT_SQL') $WHERE_DATE
 ORDER BY t.date DESC, t.created_at DESC
 LIMIT $LIMIT;
+SELECT '--- schedules due within 7 days (next_date | amount | category | payee | schedule) — the app posts these itself; do NOT insert them ---';
+SELECT s.next_date, printf('%.2f', s.amount), coalesce(c.name,'(uncat)'), coalesce(s.payee,''), coalesce(s.name,'')
+FROM scheduled_transactions s
+LEFT JOIN categories c ON c.id = s.category_id
+WHERE s.account_id = (SELECT id FROM accounts WHERE name='$ACCT_SQL')
+  AND s.completed = 0 AND s.posts_transaction = 1
+  AND s.next_date <= date('now', 'localtime', '+7 days')
+ORDER BY s.next_date, s.payee;
 SQL
