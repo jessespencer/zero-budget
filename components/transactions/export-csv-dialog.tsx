@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toLocalIsoDate } from "@/lib/format";
 import {
   Dialog,
   DialogContent,
@@ -61,7 +62,7 @@ export function ExportCsvDialog({
 }: ExportCsvDialogProps) {
   const [isExporting, setIsExporting] = useState(false);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toLocalIsoDate();
   const currentViewEmpty = currentViewRows.length === 0;
 
   const currentViewHelper =

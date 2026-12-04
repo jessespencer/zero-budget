@@ -1,4 +1,5 @@
 import { getDb, DEFAULT_USER_ID } from "@/lib/db";
+import { toLocalIsoDate } from "@/lib/format";
 import { mapRows, roundCents } from "@/lib/db-utils";
 import { getBudgetStartMonth } from "@/lib/app-settings";
 import type {
@@ -139,7 +140,7 @@ type DeriveArgs = {
 };
 
 function todayDateStr(): string {
-  return new Date().toISOString().slice(0, 10);
+  return toLocalIsoDate();
 }
 
 function withinRange(date: string, from?: string, to?: string): boolean {

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { toLocalIsoDate } from "@/lib/format";
 import { revalidateMoneyPages } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import {
@@ -163,7 +164,7 @@ export async function createAccount(input: {
     .get(DEFAULT_USER_ID) as { max_order: number | null } | undefined;
   const sortOrder = (maxOrder?.max_order ?? -1) + 1;
 
-  const dateStr = timestamp.split("T")[0];
+  const dateStr = toLocalIsoDate();
 
   // Branch on debt vs. budgetable for sign + category + balance direction.
   // Negative checking/savings/etc. balances are still no-op (current behavior
@@ -508,7 +509,7 @@ export async function reconcileAccountWithSnapshot(
 
   const txnId = newId();
   const timestamp = now();
-  const dateStr = timestamp.split("T")[0];
+  const dateStr = toLocalIsoDate();
 
   db.transaction(() => {
     db.prepare(
@@ -571,7 +572,7 @@ export async function redoReconciliation(
   const diff = roundCents(snapshot.actualBalance - account.current_balance);
   const txnId = newId();
   const timestamp = now();
-  const dateStr = timestamp.split("T")[0];
+  const dateStr = toLocalIsoDate();
 
   db.transaction(() => {
     db.prepare(

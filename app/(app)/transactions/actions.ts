@@ -10,7 +10,7 @@ import type {
   TransactionWithDetails,
 } from "@/lib/types";
 import { findBestPayeeMatch } from "@/lib/payee-match";
-import { getMonthKey } from "@/lib/format";
+import { getMonthKey, toLocalIsoDate } from "@/lib/format";
 import { getBudgetData } from "@/app/(app)/budget/actions";
 import { computeBudgetMonth } from "@/lib/budget-engine";
 import { transactionsToCsv } from "@/lib/csv-export";
@@ -2865,7 +2865,7 @@ export async function createQuickTransaction(input: {
   payee?: string;
   memo?: string;
 }) {
-  const date = new Date().toISOString().slice(0, 10);
+  const date = toLocalIsoDate();
   const result = await createTransaction({
     date,
     // Empty payee skips createTransaction's payee learning/lookup. When the
@@ -2933,7 +2933,7 @@ export async function createQuickSplitTransaction(input: {
       expected: totalCents / 100,
     };
   }
-  const date = new Date().toISOString().slice(0, 10);
+  const date = toLocalIsoDate();
   // Step 1: create the parent transaction with no category (will be promoted
   // to a split parent in step 2). Memo lives on the parent only — per-split
   // memo input is deferred (see plan deferred section).
@@ -2967,7 +2967,7 @@ export async function createQuickTransfer(input: {
   date?: string;
   memo?: string;
 }): Promise<TransferPairSnapshot> {
-  const date = input.date ?? new Date().toISOString().slice(0, 10);
+  const date = input.date ?? toLocalIsoDate();
   const snapshot = await createTransferPairWithSnapshot({
     fromAccountId: input.fromAccountId,
     toAccountId: input.toAccountId,

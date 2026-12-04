@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { toLocalIsoDate } from "@/lib/format";
 import {
   Dialog,
   DialogContent,
@@ -39,7 +40,7 @@ type PayCardDialogProps = {
 };
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return toLocalIsoDate();
 }
 
 function pickDefaultSource(accounts: PayCardSourceAccount[]): string {

@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import { toLocalIsoDate } from "@/lib/format";
 import { getBudgetStartMonth } from "./app-settings";
 import { DEFAULT_USER_ID, READY_TO_ASSIGN_CATEGORY_ID } from "./db-constants";
 import { newId, now } from "./db-utils";
@@ -166,7 +167,7 @@ export function writeBalanceAdjustment(
   const diff = normalised - account.current_balance;
   const txnId = newId();
   const timestamp = now();
-  const dateStr = timestamp.split("T")[0];
+  const dateStr = toLocalIsoDate();
 
   db.prepare(
     `INSERT INTO transactions (id, user_id, account_id, date, payee, amount, category_id, cleared, approved, is_split_parent, source, created_at, updated_at)

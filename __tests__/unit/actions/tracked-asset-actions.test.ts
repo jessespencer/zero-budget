@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { toLocalIsoDate } from "@/lib/format";
 import Database from "better-sqlite3";
 import { createTestDb, setTestDb, clearTestDb } from "../../setup/test-db";
 
@@ -28,7 +29,7 @@ const historyRows = (assetId: string) =>
     )
     .all(assetId) as Record<string, unknown>[];
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => toLocalIsoDate();
 
 describe("createTrackedAsset", () => {
   it("inserts a tracked_assets row plus an initial history row", async () => {
