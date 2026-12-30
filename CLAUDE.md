@@ -319,6 +319,12 @@ Zero uses [semantic versioning](https://semver.org/). There is one source of tru
 - **`package.json` `version`** — `next.config.ts` inlines it at build time, and the sidebar footer shows it (`lib/version.ts`). Bump it there, nowhere else.
 - **An annotated git tag `vX.Y.Z`** on the commit that sets it, whose message is a one-line summary of the release (`git tag -n1` lists them).
 
+**A version bump always reaches the product.** The number in the app, the tag and the GitHub release move together:
+
+1. Bump through a PR with `npm version X.Y.Z --no-git-tag-version` (updates `package.json` and `package-lock.json`). Never tag a version `package.json` doesn't carry, and never hardcode the number in a component; import `APP_VERSION`.
+2. After the merge, tag that commit and publish a GitHub release for the tag. The About dialog links to `/releases/tag/vX.Y.Z`, so a bump without a release is a dead link.
+3. Rebuild and deploy (the number is inlined at build time), then check that the sidebar footer shows the new version. The release isn't done until it does.
+
 Before 1.0.0 every release was a minor bump (`v0.1.0`–`v0.9.0`, one per feature wave). From 1.0.0 on: **patch** for fixes, **minor** for new features, **major** for anything that breaks a self-hoster's upgrade — a migration that can't run unattended, a removed env var, or a changed data location.
 
 Old planning notes use milestone labels like "v1.1 May Dogfooding" or "v1.2 OSS readiness". Those were planning names, not versions.
